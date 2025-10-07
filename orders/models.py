@@ -1,72 +1,59 @@
 from django.db import models
-from django.contrib.auth.models import AbstractUser
+from django.contrib.auth.models import User
 
-class CustomUser(AbstractUser):
-    is_driver = models.BooleanField(default=False)
-    balance = models.DecimalField(max_digits=10, decimal_places=2, default=0)
-
-class DriverProfile(models.Model):
-    user = models.OneToOneField(CustomUser, on_delete=models.CASCADE, related_name="driver_profile")
-    car_model = models.CharField(max_length=100)
-    car_number = models.CharField(max_length=20)
-    license_number = models.CharField(max_length=50)
-    experience_years = models.PositiveIntegerField(default=0)
+class Driver(models.Model):
+    telegram_id = models.BigIntegerField(unique=True)
+    full_name = models.CharField(max_length=200)
+    phone = models.CharField(max_length=32)
+    car_model = models.CharField(max_length=100, blank=True)
+    car_plate = models.CharField(max_length=50, blank=True)
+    is_approved = models.BooleanField(default=False)  # admin yoki bot orqali tasdiqlanadi
+    start_region = models.CharField(max_length=100, blank=True)
+    end_region = models.CharField(max_length=100, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):
-        return f"{self.user.username} - {self.car_model}"
+        return f"{self.full_name} ({self.phone}) - {'Approved' if self.is_approved else 'Pending'}"
 
 class Order(models.Model):
-    ORDER_TYPES = (
-        ("taxi","Taxi"),
-        ("cargo","Cargo"),
-        ("passenger","Passenger"),
-    )
-    STATUS = (
-        ("pending","Pending"),
-        ("accepted","Accepted"),
-        ("in_progress","In Progress"),
-        ("completed","Completed"),
-        ("cancelled","Cancelled"),
-    )
-    user = models.ForeignKey(CustomUser, on_delete=models.CASCADE, related_name="orders")
-    driver = models.ForeignKey(CustomUser, on_delete=models.SET_NULL, null=True, blank=True, related_name="driver_orders")
-    order_type = models.CharField(max_length=20, choices=ORDER_TYPES)
-    region = models.CharField(max_length=100)
-    address_from = models.CharField(max_length=255)
-    location_lat = models.FloatField(null=True, blank=True)
-    location_lon = models.FloatField(null=True, blank=True)
-    destination_lat = models.FloatField(null=True, blank=True)
-    destination_lon = models.FloatField(null=True, blank=True)
-    cargo_type = models.CharField(max_length=100, blank=True, null=True)
-    cargo_weight = models.FloatField(blank=True, null=True)
-    price = models.DecimalField(max_digits=10, decimal_places=2, default=0)
-    paid = models.BooleanField(default=False)
-    status = models.CharField(max_length=20, choices=STATUS, default="pending")
-    created_at = models.DateTimeField(auto_now_add=True)
-    updated_at = models.DateTimeField(auto_now=True)
+    STATUS_CHOICES = [
+    ("pending", "Kutilmoqda"),
+    ("matched", "Biriktirilgan"),
+    ("on_trip", "Safarda"),
+    ("completed", "Tugadi"),
+    ("cancelled", "Bekor"),
+    ]
 
-class PromoCode(models.Model):
-    code = models.CharField(max_length=20, unique=True)
-    discount = models.PositiveIntegerField(default=0)
-    active = models.BooleanField(default=True)
-
-class Payment(models.Model):
-    user = models.ForeignKey(CustomUser, on_delete=models.CASCADE, related_name="payments")
-    order = models.ForeignKey(Order, on_delete=models.CASCADE, related_name="payments")
-    amount = models.DecimalField(max_digits=10, decimal_places=2)
-    success = models.BooleanField(default=False)
+    passenger_telegram = models.BigIntegerField()
+    passenger_name = models.CharField(max_length=200)
+    passenger_phone = models.CharField(max_length=32)
+    from_region = models.CharField(max_length=100)
+    to_region = models.CharField(max_length=100)
+    pax_count = models.PositiveSmallIntegerField(default=1)
+    bag = models.BooleanField(default=False)
+    price = models.PositiveIntegerField()  # so'mda (integer)
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="pending")
+    driver = models.ForeignKey(Driver, null=True, blank=True, on_delete=models.SET_NULL, related_name="orders")
     created_at = models.DateTimeField(auto_now_add=True)
+    all_boarded = models.BooleanField(default=False)  # barcha yo'lovchilar mashinaga chiqdimi
+
+    def __str__(self):
+        return f"Order {self.id}: {self.from_region} -> {self.to_region} ({self.price} so'm)"
+
 
 class Rating(models.Model):
     order = models.OneToOneField(Order, on_delete=models.CASCADE, related_name="rating")
-    user = models.ForeignKey(CustomUser, on_delete=models.CASCADE, related_name="ratings")
-    driver = models.ForeignKey(CustomUser, on_delete=models.CASCADE, related_name="driver_ratings")
-    score = models.IntegerField(default=5)
-    feedback = models.TextField(blank=True, null=True)
+    score = models.PositiveSmallIntegerField()
+    comment = models.TextField(blank=True, null=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
 class Complaint(models.Model):
     order = models.ForeignKey(Order, on_delete=models.CASCADE, related_name="complaints")
-    user = models.ForeignKey(CustomUser, on_delete=models.CASCADE, related_name="complaints")
     text = models.TextField()
     created_at = models.DateTimeField(auto_now_add=True)
+    sent_to_driver = models.BooleanField(default=False)  # agar driverga yuborilgan bo'lsa True
+
+    def __str__(self):
+        return f"Complaint for order {self.order_id}"
+
+

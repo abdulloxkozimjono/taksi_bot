@@ -1,49 +1,29 @@
 from django.contrib import admin
-from django.contrib.auth.admin import UserAdmin
-from .models import CustomUser, DriverProfile, Order, PromoCode, Payment, Rating, Complaint
+from .models import Driver, Order, Rating, Complaint
 
-@admin.register(CustomUser)
-class CustomUserAdmin(UserAdmin):
-    list_display = ("username", "email", "is_driver", "balance", "is_staff", "is_active")
-    list_filter = ("is_driver", "is_staff", "is_active")
-    search_fields = ("username", "email")
-    ordering = ("id",)
-    fieldsets = UserAdmin.fieldsets + (
-        ("Extra Info", {"fields": ("is_driver", "balance")}),
-    )
+@admin.register(Driver)
+class DriverAdmin(admin.ModelAdmin):
+    list_display = ("full_name", "phone", "telegram_id", "is_approved", "start_region", "end_region", "created_at")
+    list_filter = ("is_approved", "start_region", "end_region")
+    search_fields = ("full_name", "phone", "telegram_id")
+    actions = ["approve_drivers"]
 
-@admin.register(DriverProfile)
-class DriverProfileAdmin(admin.ModelAdmin):
-    list_display = ("user", "car_model", "car_number", "license_number", "experience_years")
-    search_fields = ("user__username", "car_model", "car_number")
+
+def approve_drivers(self, request, queryset):
+    queryset.update(is_approved=True)
+approve_drivers.short_description = "Tasdiqlash (Approve selected drivers)"
+
 
 @admin.register(Order)
 class OrderAdmin(admin.ModelAdmin):
-    list_display = ("id", "user", "driver", "order_type", "status", "price", "paid", "created_at")
-    list_filter = ("order_type", "status", "paid")
-    search_fields = ("user__username", "driver__username", "region", "address_from")
-    ordering = ("-created_at",)
-
-@admin.register(PromoCode)
-class PromoCodeAdmin(admin.ModelAdmin):
-    list_display = ("code", "discount", "active")
-    list_filter = ("active",)
-    search_fields = ("code",)
-
-@admin.register(Payment)
-class PaymentAdmin(admin.ModelAdmin):
-    list_display = ("id", "user", "order", "amount", "success", "created_at")
-    list_filter = ("success",)
-    search_fields = ("user__username", "order__id")
+    list_display = ("id", "passenger_name", "passenger_phone", "from_region", "to_region", "price", "pax_count", "bag", "status", "driver", "created_at", "all_boarded")
+    list_filter = ("status", "from_region", "to_region")
+    search_fields = ("passenger_name", "passenger_phone", "from_region", "to_region")
 
 @admin.register(Rating)
 class RatingAdmin(admin.ModelAdmin):
-    list_display = ("order", "user", "driver", "score", "created_at")
-    list_filter = ("score",)
-    search_fields = ("user__username", "driver__username")
+    list_display = ("id", "order", "score", "created_at")
 
 @admin.register(Complaint)
 class ComplaintAdmin(admin.ModelAdmin):
-    list_display = ("id", "order", "user", "created_at")
-    search_fields = ("user__username", "order__id", "text")
-    ordering = ("-created_at",)
+    list_display = ("id", "order", "text", "created_at", "sent_to_driver")

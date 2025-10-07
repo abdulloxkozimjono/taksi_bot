@@ -1,49 +1,26 @@
 from rest_framework import serializers
-from django.contrib.auth import get_user_model
-from .models import DriverProfile, Order, PromoCode, Rating, Complaint, Payment
+from .models import Driver, Order, Rating, Complaint
 
-User = get_user_model()
-
-class UserSerializer(serializers.ModelSerializer):
+class DriverSerializer(serializers.ModelSerializer):
     class Meta:
-        model = User
-        fields = ("id","username","first_name","last_name","email","is_driver","balance")
-
-class DriverProfileSerializer(serializers.ModelSerializer):
-    user = UserSerializer(read_only=True)
-    class Meta:
-        model = DriverProfile
-        fields = "__all__"
+        model = Driver
+        fields = "**all**"
+        read_only_fields = ("is_approved", "created_at")
 
 class OrderSerializer(serializers.ModelSerializer):
-    user = UserSerializer(read_only=True)
-    driver = UserSerializer(read_only=True)
     class Meta:
         model = Order
-        fields = "__all__"
-        read_only_fields = ("status","created_at","updated_at","price")
-
-class OrderCreateSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = Order
-        fields = ("order_type","region","address_from","location_lat","location_lon","destination_lat","destination_lon","cargo_type","cargo_weight","paid")
-
-class PromoSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = PromoCode
-        fields = "__all__"
-
-class PaymentSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = Payment
-        fields = "__all__"
+        fields = "**all**"
+        read_only_fields = ("status", "driver", "created_at", "all_boarded")
 
 class RatingSerializer(serializers.ModelSerializer):
     class Meta:
         model = Rating
-        fields = "__all__"
+        fields = "**all**"
+        read_only_fields = ("created_at",)
 
 class ComplaintSerializer(serializers.ModelSerializer):
     class Meta:
         model = Complaint
-        fields = "__all__"
+        fields = "**all**"
+        read_only_fields = ("created_at", "sent_to_driver")
